@@ -3,12 +3,24 @@ package main
 import (
 	"bufio"
 	"fmt"
+	math "go-cli-tools/math_utils"
 	"io"
 	"os"
 	"strconv"
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "math" {
+		var num int
+		var exp int
+		fmt.Print("Введите число")
+		fmt.Scan(&num)
+		fmt.Print("Для проверки на чётность - введите 0. Для возведения в степень - введите степень")
+		fmt.Scan(&exp)
+		mathematics(num, exp)
+		return
+	}
+
 	var path string
 	if len(os.Args) < 2 {
 		path = "./README.txt"
@@ -60,5 +72,19 @@ func main() {
 			fmt.Println("Error reading file:", err)
 			return
 		}
+	}
+}
+
+func mathematics(num, exp int) {
+	if exp == 0 {
+		outbool := math.IsEven(num)
+		if outbool == false {
+			fmt.Println("Число нечетное")
+		} else {
+			fmt.Println("Число четное")
+		}
+	} else {
+		outpow := math.Power(num, exp)
+		fmt.Println(outpow)
 	}
 }
