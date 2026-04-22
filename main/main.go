@@ -10,14 +10,30 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "multi" {
+		var a int
+		var b int
+		var ptr1 *int = &a
+		var ptr2 *int = &b
+		fmt.Println("Введите число")
+		fmt.Scan(ptr1)
+		fmt.Println("Введите число")
+		fmt.Scan(ptr2)
+		outmulti := math.Multi(*ptr1, *ptr2)
+		fmt.Printf("Результат: %d\n", outmulti)
+		return
+	}
+
 	if len(os.Args) > 1 && os.Args[1] == "math" {
 		var num int
 		var exp int
-		fmt.Print("Введите число")
-		fmt.Scan(&num)
-		fmt.Print("Для проверки на чётность - введите 0. Для возведения в степень - введите степень")
-		fmt.Scan(&exp)
-		mathematics(num, exp)
+		var ptr1 *int = &num
+		var ptr2 *int = &exp
+		fmt.Println("Введите число")
+		fmt.Scan(ptr1)
+		fmt.Println("Для проверки на чётность - введите 0. Для возведения в степень - введите степень")
+		fmt.Scan(ptr2)
+		mathematics(*ptr1, *ptr2)
 		return
 	}
 

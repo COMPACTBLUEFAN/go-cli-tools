@@ -14,3 +14,18 @@ func Power(base, exp int) int {
 	}
 	return result
 }
+func Multi(a, b int) int {
+	if a == 0 || b == 0 {
+		return 0
+	}
+	result := 0
+	for i := 1; i <= b; i++ {
+		result += a
+	}
+	if a < 0 && b < 0 {
+		return -result
+	} else if a < 0 || b < 0 {
+		return -result
+	}
+	return result
+}
