@@ -25,16 +25,16 @@ func Multi(a, b int) int {
 		return 0
 	}
 	result := 0
-	if a && b > 0 {
+	if a > 0 && b > 0 {
 		for i := 1; i <= b; i++ {
 			result += a
 		}
 	} else if b < 0 {
-		for i := 1; i >= b; i-- {
+		for i := -1; i >= b; i-- {
 			result += a
 		}
 	} else if a < 0 {
-		for i := -1; i <= -a; i++ {
+		for i := -1; i >= a; i-- {
 			result += b
 		}
 	}
