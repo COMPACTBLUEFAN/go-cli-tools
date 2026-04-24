@@ -2,14 +2,51 @@ package main
 
 import (
 	"bufio"
+	"flag"
 	"fmt"
 	math "go-cli-tools/math_utils"
 	"io"
 	"os"
 	"strconv"
+	"strings"
 )
 
 func main() {
+	wc := flag.Bool("wc", false, "Word count")
+	flag.Parse()
+	var path string
+	if *wc {
+		if len(flag.Args()) >= 1 {
+			path = flag.Args()[0]
+		} else {
+			path = "./README.txt"
+		}
+		f, err := os.Open(path)
+		if err != nil {
+			fmt.Println("Error opening file:", err)
+			return
+		}
+		defer f.Close()
+
+		lines := 0
+		words := 0
+		chars := 0
+
+		scanner := bufio.NewScanner(f)
+		scanner.Split(bufio.ScanLines)
+
+		for scanner.Scan() {
+			line := scanner.Text()
+			lines++
+			for range line {
+				chars++
+			}
+			words += len(strings.Fields(line))
+		}
+		fmt.Printf("Lines: %d, Words: %d, Chars: %d\n", lines, words, chars)
+		return
+	}
+
 	if len(os.Args) > 1 && os.Args[1] == "multi" {
 		var a int
 		var b int
@@ -37,7 +74,6 @@ func main() {
 		return
 	}
 
-	var path string
 	if len(os.Args) < 2 {
 		path = "./README.txt"
 	} else {
