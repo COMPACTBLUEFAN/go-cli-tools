@@ -7,9 +7,15 @@ import (
 	math "go-cli-tools/math_utils"
 	"io"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 )
+
+type WordStats struct {
+	Word  string
+	Count int
+}
 
 func main() {
 	wc := flag.Bool("wc", false, "Word count")
@@ -33,15 +39,29 @@ func main() {
 		chars := 0
 
 		scanner := bufio.NewScanner(f)
-		scanner.Split(bufio.ScanLines)
-
+		wordmap := make(map[string]int)
 		for scanner.Scan() {
 			line := scanner.Text()
 			lines++
 			for range line {
 				chars++
 			}
-			words += len(strings.Fields(line))
+			wordsInLine := strings.Fields(line)
+			for _, word := range wordsInLine {
+				wordmap[word]++
+			}
+			words += len(wordsInLine)
+		}
+		stats := make([]WordStats, 0, len(wordmap))
+		for word, count := range wordmap {
+			stats = append(stats, WordStats{Word: word, Count: count})
+		}
+		sort.Slice(stats, func(i, j int) bool {
+			return stats[i].Count > stats[j].Count
+		})
+		fmt.Println("Top 5 most common words:")
+		for i := 0; i < 5 && i < len(stats); i++ {
+			fmt.Printf("%s: %d\n", stats[i].Word, stats[i].Count)
 		}
 		fmt.Printf("Lines: %d, Words: %d, Chars: %d\n", lines, words, chars)
 		return
