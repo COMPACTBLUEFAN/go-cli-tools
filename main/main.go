@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"sort"
-	"strconv"
 	"strings"
 )
 
@@ -18,15 +17,29 @@ type WordStats struct {
 }
 
 func main() {
-	wc := flag.Bool("wc", false, "Word count")
+	mode := flag.String("mode", "read", "Режим работы: read, wc, multi, math")
+	file := flag.String("file", "./README.txt", "Файл для работы")
+	pattern := flag.String("pattern", "", "Паттерн для поиска")
+	a := flag.Int("a", 0, "Число 1")
+	b := flag.Int("b", 0, "Число 2")
 	flag.Parse()
 	var path string
-	if *wc {
-		if len(flag.Args()) >= 1 {
-			path = flag.Args()[0]
-		} else {
-			path = "./README.txt"
-		}
+	path = *file
+	if *mode == "help" {
+		fmt.Println("Режимы работы: read, wc, multi, math")
+		fmt.Println("read - чтение файла")
+		fmt.Println("wc - подсчет слов в файле")
+		fmt.Println("multi - умножение двух чисел")
+		fmt.Println("math - проверка числа на четность или возведение в степень")
+		fmt.Println("help - вывод этой справки")
+		fmt.Println("Пример использования:")
+		fmt.Println("go run main.go -mode=wc -file=README.txt")
+		fmt.Println("go run main.go -mode=multi -a=2 -b=3")
+		fmt.Println("go run main.go -mode=math -a=2 -b=3")
+		fmt.Println("go run main.go -mode=read -file=README.txt -a=2 -b=3")
+		return
+	}
+	if *mode == "wc" {
 		f, err := os.Open(path)
 		if err != nil {
 			fmt.Println("Error opening file:", err)
@@ -67,83 +80,81 @@ func main() {
 		return
 	}
 
-	if len(os.Args) > 1 && os.Args[1] == "multi" {
-		var a int
-		var b int
-		var ptr1 *int = &a
-		var ptr2 *int = &b
-		fmt.Println("Введите число")
-		fmt.Scan(ptr1)
-		fmt.Println("Введите число")
-		fmt.Scan(ptr2)
+	if *mode == "multi" {
+		var ptr1 *int = a
+		var ptr2 *int = b
+		fmt.Printf("Число 1: %d\n", *ptr1)
+		fmt.Printf("Число 2: %d\n", *ptr2)
 		outmulti := math.Multi(*ptr1, *ptr2)
 		fmt.Printf("Результат: %d\n", outmulti)
 		return
 	}
 
-	if len(os.Args) > 1 && os.Args[1] == "math" {
-		var num int
-		var exp int
-		var ptr1 *int = &num
-		var ptr2 *int = &exp
-		fmt.Println("Введите число")
-		fmt.Scan(ptr1)
-		fmt.Println("Для проверки на чётность - введите 0. Для возведения в степень - введите степень")
-		fmt.Scan(ptr2)
+	if *mode == "math" {
+		var ptr1 *int = a
+		var ptr2 *int = b
+		fmt.Printf("Число: %d\n", *ptr1)
+		fmt.Printf("Степень: %d\n", *ptr2)
 		mathematics(*ptr1, *ptr2)
 		return
 	}
 
-	if len(os.Args) < 2 {
-		path = "./README.txt"
-	} else {
-		path = os.Args[1]
-	}
-	f, err := os.Open(path)
-	if err != nil {
-		fmt.Println("Error opening file:", err)
+	if *mode == "grep" {
+		f, err := os.Open(path)
+		if err != nil {
+			fmt.Println("Error opening file:", err)
+			return
+		}
+		defer f.Close()
+		scanner := bufio.NewScanner(f)
+		var lines []string
+		for scanner.Scan() {
+			lines = append(lines, scanner.Text())
+		}
+		result := Grep(lines, *pattern)
+		for _, line := range result {
+			fmt.Println(line)
+		}
 		return
 	}
-	defer f.Close()
-	reader := bufio.NewReader(f)
-	if len(os.Args) > 2 {
-		off, err := strconv.Atoi(os.Args[2])
-		if err == nil {
+
+	if *mode == "read" {
+		f, err := os.Open(path)
+		if err != nil {
+			fmt.Println("Error opening file:", err)
+			return
+		}
+		defer f.Close()
+		reader := bufio.NewReader(f)
+		if *a > 0 {
+			off := *a
 			_, err = f.Seek(int64(off), 0)
 			if err != nil {
 				fmt.Println("Error seeking:", err)
 				return
 			}
-			if len(os.Args) > 3 {
-				pk, err := strconv.Atoi(os.Args[3])
-				if err == nil {
-					reader.Reset(io.LimitReader(f, int64(pk)))
-				}
-				if err != nil {
-					fmt.Println("Error converting peek size:", err)
-					reader.Reset(f)
-				}
+			if *b > 0 {
+				pk := *b
+				reader.Reset(io.LimitReader(f, int64(pk)))
 			} else {
 				reader.Reset(f)
 			}
 		}
-		if err != nil {
-			fmt.Println("Error converting offset:", err)
+		bytesslice := make([]byte, 16)
+		for {
+			n, err := reader.Read(bytesslice)
+			if n > 0 {
+				fmt.Print(string(bytesslice[:n]))
+			}
+			if err == io.EOF {
+				break
+			}
+			if err != nil {
+				fmt.Println("Error reading file:", err)
+				return
+			}
 		}
-	}
-	b := make([]byte, 16)
-	for {
-		n, err := reader.Read(b)
-		if n > 0 {
-			fmt.Print(string(b[:n]))
-		}
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			fmt.Println("Error reading file:", err)
-			return
-		}
+		return
 	}
 }
 
@@ -159,4 +170,14 @@ func mathematics(num, exp int) {
 		outpow := math.Power(num, exp)
 		fmt.Println(outpow)
 	}
+}
+
+func Grep(lines []string, pattern string) []string {
+	var grepslice []string
+	for _, line := range lines {
+		if strings.Contains(line, pattern) {
+			grepslice = append(grepslice, line)
+		}
+	}
+	return grepslice
 }
