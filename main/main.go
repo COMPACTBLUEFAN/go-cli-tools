@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"flag"
 	"fmt"
 	math "go-cli-tools/math_utils"
@@ -16,6 +17,15 @@ type WordStats struct {
 	Count int
 }
 
+var formatFlag = flag.String("format", "text", "Output format: text or json")
+
+type Result struct {
+	Filename string `json:"filename"`
+	Lines    int    `json:"lines"`
+	Words    int    `json:"words"`
+	Chars    int    `json:"chars"`
+}
+
 func main() {
 	mode := flag.String("mode", "read", "Режим работы: read, wc, multi, math")
 	file := flag.String("file", "./README.txt", "Файл для работы")
@@ -26,17 +36,27 @@ func main() {
 	var path string
 	path = *file
 	if *mode == "help" {
-		fmt.Println("Режимы работы: read, wc, multi, math")
-		fmt.Println("read - чтение файла")
-		fmt.Println("wc - подсчет слов в файле")
-		fmt.Println("multi - умножение двух чисел")
-		fmt.Println("math - проверка числа на четность или возведение в степень")
-		fmt.Println("help - вывод этой справки")
-		fmt.Println("Пример использования:")
-		fmt.Println("go run main.go -mode=wc -file=README.txt")
-		fmt.Println("go run main.go -mode=multi -a=2 -b=3")
-		fmt.Println("go run main.go -mode=math -a=2 -b=3")
-		fmt.Println("go run main.go -mode=read -file=README.txt -a=2 -b=3")
+		fmt.Println("=== Go CLI Tools ===")
+		fmt.Println("Многофункциональная утилита для работы с текстом и базовой математикой.")
+		fmt.Println("\nДоступные флаги:")
+		fmt.Println("  -mode      Режим работы: help, read, wc, multi, math, grep (по умолчанию: read)")
+		fmt.Println("  -file      Путь к файлу (для read, wc, grep)")
+		fmt.Println("  -pattern   Строка поиска (для grep)")
+		fmt.Println("  -format    Формат вывода (text или json для wc)")
+		fmt.Println("  -a         Первое число / смещение для чтения")
+		fmt.Println("  -b         Второе число / степень / лимит байт для чтения")
+		fmt.Println("\nРежимы и примеры:")
+		fmt.Println("  help  - Вывод этой справки")
+		fmt.Println("  wc    - Подсчет строк, слов и символов в файле")
+		fmt.Println("          > go run main.go -mode=wc -file=README.txt -format=json")
+		fmt.Println("  grep  - Поиск строк в файле по паттерну")
+		fmt.Println("          > go run main.go -mode=grep -file=README.txt -pattern=\"текст\"")
+		fmt.Println("  read  - Чтение файла чанками (с поддержкой отступа -a и лимита -b)")
+		fmt.Println("          > go run main.go -mode=read -file=README.txt -a=10 -b=50")
+		fmt.Println("  math  - Возведение в степень (если -b > 0) или проверка на четность (если -b = 0)")
+		fmt.Println("          > go run main.go -mode=math -a=2 -b=3")
+		fmt.Println("  multi - Умножение двух чисел")
+		fmt.Println("          > go run main.go -mode=multi -a=5 -b=5")
 		return
 	}
 	if *mode == "wc" {
@@ -65,6 +85,10 @@ func main() {
 			}
 			words += len(wordsInLine)
 		}
+		if err := scanner.Err(); err != nil {
+			fmt.Println("Error reading file:", err)
+			return
+		}
 		stats := make([]WordStats, 0, len(wordmap))
 		for word, count := range wordmap {
 			stats = append(stats, WordStats{Word: word, Count: count})
@@ -72,11 +96,22 @@ func main() {
 		sort.Slice(stats, func(i, j int) bool {
 			return stats[i].Count > stats[j].Count
 		})
-		fmt.Println("Top 5 most common words:")
-		for i := 0; i < 5 && i < len(stats); i++ {
-			fmt.Printf("%s: %d\n", stats[i].Word, stats[i].Count)
+		if *formatFlag == "json" {
+			result := Result{
+				Filename: path,
+				Lines:    lines,
+				Words:    words,
+				Chars:    chars,
+			}
+			data, _ := json.MarshalIndent(result, "", "  ")
+			fmt.Println(string(data))
+		} else {
+			fmt.Println("Top 5 most common words:")
+			for i := 0; i < 5 && i < len(stats); i++ {
+				fmt.Printf("%s: %d\n", stats[i].Word, stats[i].Count)
+			}
+			fmt.Printf("Lines: %d, Words: %d, Chars: %d\n", lines, words, chars)
 		}
-		fmt.Printf("Lines: %d, Words: %d, Chars: %d\n", lines, words, chars)
 		return
 	}
 
@@ -110,6 +145,10 @@ func main() {
 		var lines []string
 		for scanner.Scan() {
 			lines = append(lines, scanner.Text())
+		}
+		if err := scanner.Err(); err != nil {
+			fmt.Println("Error reading file:", err)
+			return
 		}
 		result := Grep(lines, *pattern)
 		for _, line := range result {
